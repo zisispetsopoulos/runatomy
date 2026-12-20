@@ -1,0 +1,13 @@
+{
+  "name": "Runatomy | Zisis Petsopoulos Coaching",
+  "short_name": "Runatomy",
+  "description": "Εφαρμογή προπονητικού προγραμματισμού δρόμου.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f3ed",
+  "theme_color": "#27382f",
+  "lang": "el",
+  "icons": [
+    { "src": "./favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

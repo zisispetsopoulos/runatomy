@@ -1,0 +1,156 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,600&display=swap');
+
+:root {
+  font-family: 'Manrope', system-ui, sans-serif;
+  color: #1b1d1b;
+  background: #f4f3ed;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --bg: #f4f3ed;
+  --surface: #fff;
+  --text: #1b1d1b;
+  --muted: #71766f;
+  --line: #dedfd8;
+  --green: #2c4a3a;
+  --lime: #c7dc3d;
+  --danger: #a84c3d;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #171915;
+  --surface: #20231e;
+  --text: #eff1ea;
+  --muted: #adb2a7;
+  --line: #373a33;
+  --green: #d8e899;
+  --lime: #bfd52e;
+  --danger: #d88972;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--bg); color: var(--text); }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+
+.logo { display: flex; align-items: center; gap: 10px; color: var(--text); }
+.logo-mark, .portal-icon {
+  width: 38px; height: 38px; border: 2px solid currentColor; border-radius: 50%;
+  display: grid; place-items: center; font-family: 'Playfair Display', serif; font-weight: 700;
+}
+.logo strong { font-size: 20px; letter-spacing: -0.5px; }
+.eyebrow { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1.8px; font-weight: 700; }
+
+.home-page { min-height: 100vh; padding: 28px 5vw 50px; background: radial-gradient(circle at 82% 18%, rgba(199,220,61,.12), transparent 22%), var(--bg); }
+.home-brand, .topbar { display: flex; align-items: center; }
+.home-brand { justify-content: space-between; }
+.theme-button { width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--text); }
+.hero-home { padding: 48px 0 38px; max-width: 760px; }
+.hero-home h1 { margin: 14px 0 10px; font-size: clamp(48px, 7vw, 88px); line-height: .96; letter-spacing: -5px; }
+.hero-home h1 em { color: var(--green); font-family: 'Playfair Display', serif; }
+.hero-home p { color: var(--muted); font-size: 18px; }
+.portal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; max-width: 1120px; }
+.portal-card { min-height: 350px; padding: 32px; border-radius: 24px; display: grid; grid-template-columns: 48px 1fr; align-content: start; gap: 18px; }
+.coach-card { background: #27382f; color: #fff; }
+.athlete-card { background: var(--surface); border: 1px solid var(--line); }
+.portal-card h2 { margin: 4px 0 12px; font-size: 30px; }
+.coach-card .eyebrow { color: #bac5bc; }
+.portal-card label { grid-column: 1 / -1; display: grid; gap: 7px; color: inherit; font-size: 13px; font-weight: 700; }
+.portal-card input { width: 100%; height: 50px; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; padding: 0 14px; background: rgba(255,255,255,.08); color: #fff; }
+.athlete-card input { border-color: var(--line); background: var(--bg); color: var(--text); }
+.primary, .outline, .logout { min-height: 44px; border-radius: 9px; padding: 0 16px; font-weight: 700; }
+.primary { border: 0; background: var(--lime); color: #1b1d1b; }
+.coach-card .primary { grid-column: 1 / -1; margin-top: 6px; }
+.athlete-card .primary { grid-column: 1 / -1; }
+.outline { border: 1px solid var(--line); background: transparent; color: var(--text); }
+.error { grid-column: 1/-1; color: #ffc1b4; margin: 0; }
+.athlete-card .error { color: var(--danger); }
+
+.setup-page { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 25px; padding: 24px; }
+.setup-card { max-width: 620px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 32px; }
+.setup-card h1 { font-size: 38px; }
+.setup-card code { display: block; width: max-content; max-width: 100%; margin: 8px 0; padding: 9px 12px; background: var(--bg); border-radius: 7px; }
+.muted { color: var(--muted); }
+
+.topbar { position: sticky; top: 0; z-index: 20; min-height: 72px; gap: 10px; padding: 10px 2vw; background: color-mix(in srgb, var(--bg) 94%, transparent); border-bottom: 1px solid var(--line); backdrop-filter: blur(12px); }
+.topbar .logo { margin-right: 8px; }
+.coach-badge { padding: 7px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 11px; white-space: nowrap; }
+.topbar select { height: 44px; max-width: 260px; margin-left: auto; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--text); padding: 0 10px; }
+.topbar .outline, .topbar .logout { white-space: nowrap; }
+.logout { border: 0; background: transparent; color: var(--muted); }
+.paid-pill { height: 44px; border: 0; border-radius: 999px; padding: 0 12px; font-weight: 800; }
+.paid-pill.paid { background: #dcead9; color: #31543c; }
+.paid-pill.due { background: #f4ddd5; color: #8b4334; }
+.tabs { position: sticky; top: 72px; z-index: 19; display: flex; gap: 4px; height: 54px; padding: 5px 2vw; background: var(--bg); border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tabs button { border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); white-space: nowrap; padding: 0 13px; }
+.tabs button.active { color: var(--text); border-bottom-color: var(--lime); }
+.notice { margin: 12px 2vw 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.content-grid { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 14px; padding: 14px 2vw 40px; }
+.content-grid:has(.plan-builder) { grid-template-columns: 280px minmax(0, 1fr); }
+.content-grid:has(.zone-table), .content-grid:has(.interval-table) { grid-template-columns: repeat(3, 1fr); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.panel-head h2 { margin: 5px 0 0; }
+.athlete-summary h2 { margin: 8px 0 4px; }
+.maa { color: var(--muted); font-size: 12px; word-break: break-all; }
+.summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 22px 0; }
+.metric { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: grid; }
+.metric span { color: var(--muted); font-size: 10px; }
+.empty-state { min-height: 280px; display: grid; place-content: center; justify-items: center; text-align: center; color: var(--muted); }
+.empty-state h3 { color: var(--text); margin: 12px 0 4px; }
+.empty-state p { max-width: 360px; }
+.empty-ring { width: 78px; height: 78px; border-radius: 50%; border: 1px dashed var(--line); display: grid; place-items: center; font-family: 'Playfair Display', serif; font-size: 28px; }
+.plan-history details { border: 1px solid var(--line); border-radius: 10px; margin: 12px 0; }
+.plan-history summary { height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; cursor: pointer; }
+.plan-history summary span { color: var(--muted); font-size: 12px; }
+.weeks { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 8px; }
+.weeks article { border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+.weeks h3 { margin: 0 0 8px; }
+.session { display: grid; grid-template-columns: 120px repeat(3, 1fr); gap: 5px; margin: 5px 0; }
+.session input, .session select, .form-row input, form input, form textarea, .panel label input { min-height: 40px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--text); padding: 0 8px; width: 100%; }
+.athlete-table { display: grid; }
+.athlete-table button { display: grid; grid-template-columns: 1fr 180px 1fr; align-items: center; min-height: 58px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--text); text-align: left; }
+.athlete-table button span { color: var(--muted); font-size: 12px; }
+.modal-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: rgba(10,12,10,.55); }
+.modal { width: min(520px, 100%); max-height: 90vh; overflow: auto; background: var(--surface); border-radius: 16px; padding: 20px; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; }
+.modal-head button { width: 36px; height: 36px; border: 0; background: transparent; color: var(--text); font-size: 24px; }
+.modal form, .modal { display: grid; gap: 12px; }
+.modal label, .panel label { display: grid; gap: 6px; font-size: 12px; font-weight: 700; }
+.modal textarea { min-height: 90px; padding: 8px; }
+.form-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.interval-table, .zone-table, .split-table { display: grid; margin-top: 12px; }
+.interval-table div, .zone-table div, .split-table div { min-height: 38px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+.interval-table span, .zone-table span, .split-table span { color: var(--muted); }
+.athlete-view { max-width: 1000px; margin: 0 auto; padding: 30px 20px 60px; }
+.athlete-view header { margin-bottom: 20px; }
+.athlete-view header h1 { font-size: 42px; margin: 8px 0 0; }
+.athlete-view header p { color: var(--muted); }
+.athlete-session { grid-template-columns: 140px repeat(3, 1fr); }
+.athlete-session span { color: var(--muted); }
+.split-table { max-height: 480px; overflow: auto; }
+
+@media (max-width: 900px) {
+  .portal-grid { grid-template-columns: 1fr; }
+  .hero-home { padding: 36px 0 24px; }
+  .hero-home h1 { letter-spacing: -3px; }
+  .topbar { overflow-x: auto; }
+  .coach-badge { display: none; }
+  .topbar select { margin-left: 8px; min-width: 180px; }
+  .content-grid, .content-grid:has(.plan-builder), .content-grid:has(.zone-table), .content-grid:has(.interval-table) { grid-template-columns: 1fr; }
+  .weeks { grid-template-columns: 1fr; }
+  .session { grid-template-columns: 1fr 1fr; }
+  .session select { grid-column: 1/-1; }
+}
+
+@media (max-width: 560px) {
+  .home-page { padding: 18px 16px 35px; }
+  .hero-home h1 { font-size: 46px; }
+  .portal-card { min-height: 330px; padding: 22px; }
+  .panel-head { align-items: flex-start; }
+  .summary-grid, .form-row { grid-template-columns: 1fr; }
+  .athlete-table button { grid-template-columns: 1fr; gap: 3px; padding: 8px 0; }
+  .athlete-session { grid-template-columns: 1fr; }
+}
