@@ -322,7 +322,10 @@ function App() {
       {activeTab === 0 && (
         <section className="content-grid">
           {!selected ? (
-            <EmptyState title="Επίλεξε αθλητή" text="Χρησιμοποίησε τη μπάρα αθλητή για να εμφανιστούν τα στοιχεία και το πρόγραμμα." />
+            <div className="panel action-empty" style={{ gridColumn: '1 / -1' }}>
+              <EmptyState title="Δεν έχει επιλεγεί αθλητής" text="Επίλεξε αθλητή από τη λίστα ή πρόσθεσε τον πρώτο αθλητή για να ξεκινήσεις." />
+              <button className="primary" onClick={() => { setAthleteError(''); setNewAthleteOpen(true) }}>+ Προσθήκη αθλητή</button>
+            </div>
           ) : (
             <>
               <aside className="panel athlete-summary">
@@ -387,8 +390,16 @@ function App() {
       {activeTab === 1 && (
         <section className="content-grid">
           <div className="panel">
-            <div className="panel-head"><div><span className="eyebrow">Αρχείο αθλητών</span><h2>Προσωπικά στοιχεία</h2></div></div>
-            {!athletes.length ? <EmptyState title="Δεν υπάρχουν αθλητές" text="Πρόσθεσε τον πρώτο αθλητή για να ξεκινήσεις." /> :
+            <div className="panel-head">
+              <div><span className="eyebrow">Αρχείο αθλητών</span><h2>Προσωπικά στοιχεία</h2></div>
+              <button className="primary" onClick={() => { setAthleteError(''); setNewAthleteOpen(true) }}>+ Νέος Αθλητής</button>
+            </div>
+            {!athletes.length ? (
+              <div className="action-empty">
+                <EmptyState title="Δεν υπάρχουν αθλητές" text="Πρόσθεσε τον πρώτο αθλητή για να ξεκινήσεις." />
+                <button className="primary" onClick={() => { setAthleteError(''); setNewAthleteOpen(true) }}>+ Δημιουργία πρώτου αθλητή</button>
+              </div>
+            ) :
               <div className="athlete-table">
                 {athletes.map((a) => (
                   <button key={a.id} onClick={() => { setSelectedId(a.id); setActiveTab(0) }}>

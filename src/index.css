@@ -104,6 +104,7 @@ button:disabled { cursor: wait; opacity: .7; }
 .empty-state h3 { color: var(--text); margin: 12px 0 4px; }
 .empty-state p { max-width: 360px; }
 .empty-ring { width: 78px; height: 78px; border-radius: 50%; border: 1px dashed var(--line); display: grid; place-items: center; font-family: 'Playfair Display', serif; font-size: 28px; }
+.action-empty { display: grid; justify-items: center; gap: 12px; }
 .plan-history details { border: 1px solid var(--line); border-radius: 10px; margin: 12px 0; }
 .plan-history summary { height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; cursor: pointer; }
 .plan-history summary span { color: var(--muted); font-size: 12px; }
@@ -138,9 +139,9 @@ button:disabled { cursor: wait; opacity: .7; }
   .portal-grid { grid-template-columns: 1fr; }
   .hero-home { padding: 36px 0 24px; }
   .hero-home h1 { letter-spacing: -3px; }
-  .topbar { overflow-x: auto; }
+  .topbar { flex-wrap: wrap; overflow: visible; }
   .coach-badge { display: none; }
-  .topbar select { margin-left: 8px; min-width: 180px; }
+  .topbar select { margin-left: 0; min-width: 180px; }
   .content-grid, .content-grid:has(.plan-builder), .content-grid:has(.zone-table), .content-grid:has(.interval-table) { grid-template-columns: 1fr; }
   .weeks { grid-template-columns: 1fr; }
   .session { grid-template-columns: 1fr 1fr; }
@@ -152,6 +153,9 @@ button:disabled { cursor: wait; opacity: .7; }
   .hero-home h1 { font-size: 46px; }
   .portal-card { min-height: 330px; padding: 22px; }
   .panel-head { align-items: flex-start; }
+  .coach-page .topbar { position: relative; }
+  .coach-page .topbar select { order: 10; flex: 1 1 100%; max-width: 100%; }
+  .coach-page .tabs { top: 0; }
   .summary-grid, .form-row { grid-template-columns: 1fr; }
   .athlete-table button { grid-template-columns: 1fr; gap: 3px; padding: 8px 0; }
   .athlete-session { grid-template-columns: 1fr; }
