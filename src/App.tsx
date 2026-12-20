@@ -17,6 +17,17 @@ type Athlete = {
   pb_m?: number
   tempo_pace?: string
   goals?: string
+  notes?: string
+}
+
+type RaceResult = {
+  id: string
+  athlete_id: string
+  date: string
+  event: string
+  distance_km: number
+  time: number
+  notes?: string
 }
 
 type Plan = {
@@ -49,6 +60,8 @@ function App() {
   const [savingAthlete, setSavingAthlete] = useState(false)
   const [intervalAdjust, setIntervalAdjust] = useState(0)
   const [editMaaOpen, setEditMaaOpen] = useState(false)
+  const [raceResults, setRaceResults] = useState<RaceResult[]>([])
+  const [draftWeeks, setDraftWeeks] = useState<any[]>([])
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
@@ -95,11 +108,29 @@ function App() {
   }
 
   useEffect(() => {
-    if (selectedId) loadPlans(selectedId)
+    if (selectedId) {
+      loadPlans(selectedId)
+      loadRaceResults(selectedId)
+    }
   }, [selectedId])
+
+  async function loadRaceResults(athleteId: string) {
+    if (!supabase) return
+    const { data, error } = await supabase
+      .from('race_results')
+      .select('*')
+      .eq('athlete_id', athleteId)
+      .order('date', { ascending: false })
+    if (error) setNotice(`Δεν φορτώθηκε το ιστορικό αγώνων: ${error.message}`)
+    else setRaceResults(data || [])
+  }
 
   const selected = athletes.find((a) => a.id === selectedId)
   const currentPlan = plans[0]
+
+  useEffect(() => {
+    if (currentPlan?.weeks?.length) setDraftWeeks(currentPlan.weeks)
+  }, [currentPlan?.id])
 
   async function coachLogin(email: string, password: string) {
     if (!supabase) return
@@ -145,7 +176,13 @@ function App() {
         age: Number(form.get('age')) || null,
         height_cm: Number(form.get('height')) || null,
         weight_kg: Number(form.get('weight')) || null,
+        pb_5k: Number(form.get('pb5')) || null,
+        pb_10k: Number(form.get('pb10')) || null,
+        pb_hm: Number(form.get('pbhm')) || null,
+        pb_m: Number(form.get('pbm')) || null,
+        tempo_pace: String(form.get('tempo') || '').trim() || null,
         goals: String(form.get('goals') || '').trim() || null,
+        notes: String(form.get('privateNotes') || '').trim() || null,
         maa: `MAA-ZP-${suffix}`,
       }
       const { data: created, error } = await supabase
@@ -166,11 +203,22 @@ function App() {
     }
   }
 
+  async function saveRaceTactic(athleteId: string, tactic: { total_m: number; step_m: number; strategy: string; goal_time: string; target_time: string; vdot: number; splits: any[] }) {
+    if (!supabase) return
+    const { error } = await supabase.from('race_tactics').insert({
+      athlete_id: athleteId,
+      ...tactic,
+      published_at: new Date().toISOString(),
+    })
+    if (error) setNotice(`Δεν αποθηκεύτηκε η τακτική: ${error.message}`)
+    else setNotice('Η τακτική αγώνα δημοσιεύτηκε.')
+  }
+
   async function savePlan() {
     if (!supabase || !selected) return
     const start = new Date().toISOString().slice(0, 10)
     const end = new Date(Date.now() + 27 * 86400000).toISOString().slice(0, 10)
-    const weeks = Array.from({ length: 4 }, (_, week) => ({
+    const weeks = draftWeeks.length ? draftWeeks : Array.from({ length: 4 }, (_, week) => ({
       week: week + 1,
       sessions: [
         { type: 'Easy Run', warmup: '10 λεπτά', main: '40 λεπτά', cooldown: '5 λεπτά' },
@@ -198,6 +246,20 @@ function App() {
     if (!supabase || !currentPlan) return
     await supabase.from('plans').update({ paid: !currentPlan.paid }).eq('id', currentPlan.id)
     await loadPlans(selectedId)
+  }
+
+  async function deleteAthlete() {
+    if (!supabase || !selected) return
+    if (!window.confirm(`Να διαγραφεί ο/η ${selected.name}; Θα διαγραφούν και τα δεδομένα του.`)) return
+    const { error } = await supabase.from('athletes').delete().eq('id', selected.id)
+    if (error) setNotice(`Δεν έγινε η διαγραφή: ${error.message}`)
+    else {
+      setSelectedId('')
+      setRaceResults([])
+      setPlans([])
+      await loadAthletes()
+      setNotice('Ο αθλητής διαγράφηκε.')
+    }
   }
 
   function formatPace(totalSeconds: number) {
@@ -338,11 +400,53 @@ function App() {
                   <Metric label="Ύψος" value={selected.height_cm ? `${selected.height_cm} cm` : '—'} />
                 </div>
                 <button className="outline" onClick={() => setEditMaaOpen(true)}>Αλλαγή ΜΑΑ</button>
+                <button className="outline danger-button" onClick={deleteAthlete}>Διαγραφή αθλητή</button>
               </aside>
               <div className="panel plan-builder">
                 <div className="panel-head">
                   <div><span className="eyebrow">Κύκλος 4 εβδομάδων</span><h2>Συντάκτης προγράμματος</h2></div>
                   <button className="primary" onClick={savePlan}>Δημοσίευση νέου</button>
+                </div>
+                <div className="draft-editor">
+                  {draftWeeks.length ? draftWeeks.map((week: any, weekIndex: number) => (
+                    <article key={week.week || weekIndex}>
+                      <h3>Εβδομάδα {weekIndex + 1}</h3>
+                      {(week.sessions || []).map((session: any, sessionIndex: number) => (
+                        <div className="session" key={sessionIndex}>
+                          <select
+                            value={session.type}
+                            onChange={(e) => setDraftWeeks((all) => all.map((w, wi) => wi === weekIndex ? {
+                              ...w,
+                              sessions: w.sessions.map((s: any, si: number) => si === sessionIndex ? { ...s, type: e.target.value } : s),
+                            } : w))}
+                          >
+                            <option>Easy Run</option>
+                            <option>Long Run</option>
+                            <option>Tempo Run</option>
+                            <option>Διαλειμματική</option>
+                          </select>
+                          {(['warmup', 'main', 'cooldown'] as const).map((field) => (
+                            <input
+                              key={field}
+                              value={session[field]}
+                              aria-label={field === 'warmup' ? 'Προθέρμανση' : field === 'main' ? 'Κύριο μέρος' : 'Κατεβασμα'}
+                              onChange={(e) => setDraftWeeks((all) => all.map((w, wi) => wi === weekIndex ? {
+                                ...w,
+                                sessions: w.sessions.map((s: any, si: number) => si === sessionIndex ? { ...s, [field]: e.target.value } : s),
+                              } : w))}
+                            />
+                          ))}
+                        </div>
+                      ))}
+                    </article>
+                  )) : <button className="outline" onClick={() => setDraftWeeks(Array.from({ length: 4 }, (_, week) => ({
+                    week: week + 1,
+                    sessions: [
+                      { type: 'Easy Run', warmup: '10 λεπτά', main: '40 λεπτά', cooldown: '5 λεπτά' },
+                      { type: 'Διαλειμματική', warmup: '15 λεπτά', main: '6×400 μ', cooldown: '10 λεπτά' },
+                      { type: 'Tempo Run', warmup: '15 λεπτά', main: '20 λεπτά', cooldown: '10 λεπτά' },
+                    ],
+                  })))}>Δημιουργία 4εβδομάδου σχεδίου</button>}
                 </div>
                 {currentPlan ? (
                   <div className="plan-history">
@@ -407,6 +511,19 @@ function App() {
                   </button>
                 ))}
               </div>}
+            {selected && (
+              <div className="athlete-details">
+                <div className="panel-head">
+                  <div><span className="eyebrow">Στοιχεία & ιστορικό</span><h2>{selected.name}</h2></div>
+                  <button className="outline" onClick={() => exportBackup(selected, plans, raceResults)}>Εξαγωγή δεδομένων</button>
+                </div>
+                <RaceResultManager
+                  athleteId={selected.id}
+                  results={raceResults}
+                  onSaved={() => loadRaceResults(selected.id)}
+                />
+              </div>
+            )}
           </div>
         </section>
       )}
@@ -416,7 +533,11 @@ function App() {
           <div className="panel">
             <div className="panel-head"><div><span className="eyebrow">Race strategy</span><h2>Τακτική αγώνα</h2></div></div>
             {!selected ? <EmptyState title="Επίλεξε αθλητή" text="Η τακτική αγώνα δημοσιεύεται στο προσωπικό του πρόγραμμα." /> :
-              <RaceTactic selected={selected} onPdf={(lines) => downloadPdf(`Τακτική αγώνα ${selected.name}`, lines)} />}
+              <RaceTactic
+                selected={selected}
+                onSave={async (tactic) => saveRaceTactic(selected.id, tactic)}
+                onPdf={(lines) => downloadPdf(`Τακτική αγώνα ${selected.name}`, lines)}
+              />}
           </div>
         </section>
       )}
@@ -455,7 +576,17 @@ function App() {
               <label>Ύψος (cm)<input name="height" type="number" /></label>
               <label>Βάρος (kg)<input name="weight" type="number" /></label>
             </div>
+            <div className="form-row">
+              <label>5 km – χρόνος (δευτ.)<input name="pb5" type="number" min="1" /></label>
+              <label>10 km – χρόνος (δευτ.)<input name="pb10" type="number" min="1" /></label>
+              <label>Ημιμαραθώνιος – δευτ.<input name="pbhm" type="number" min="1" /></label>
+            </div>
+            <div className="form-row">
+              <label>Μαραθώνιος – δευτ.<input name="pbm" type="number" min="1" /></label>
+              <label>Ρυθμός LT2/Tempo (λ:δδ/κμ)<input name="tempo" placeholder="4:20" /></label>
+            </div>
             <label>Στόχοι<textarea name="goals" /></label>
+            <label>Ιδιωτικές σημειώσεις προπονητή<textarea name="privateNotes" /></label>
             {athleteError && <p className="error modal-error" role="alert">{athleteError}</p>}
             <button className="primary" type="submit" disabled={savingAthlete}>
               {savingAthlete ? 'Αποθήκευση…' : 'Δημιουργία & προσωπικός ΜΑΑ'}
@@ -517,6 +648,98 @@ function EditMaaModal({ athlete, onClose, onSaved }: { athlete: Athlete; onClose
   return <Modal title="Αλλαγή προσωπικού ΜΑΑ" onClose={onClose}><label>Νέος κωδικός<input value={maa} onChange={(e) => setMaa(e.target.value.toUpperCase())} /><small>Μορφή MAA-ZP-XXXXXXXXXX</small></label><button className="primary" onClick={save}>Αποθήκευση</button></Modal>
 }
 
+function RaceResultManager({
+  athleteId,
+  results,
+  onSaved,
+}: {
+  athleteId: string
+  results: RaceResult[]
+  onSaved: () => void
+}) {
+  const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
+  const [event, setEvent] = useState('')
+  const [distance, setDistance] = useState(5000)
+  const [timeSeconds, setTimeSeconds] = useState(1500)
+  const [notes, setNotes] = useState('')
+  const [error, setError] = useState('')
+
+  async function saveResult() {
+    setError('')
+    if (!supabase) return
+    if (!event.trim()) {
+      setError('Συμπλήρωσε τον τίτλο του αγώνα.')
+      return
+    }
+    const { error: saveError } = await supabase.from('race_results').insert({
+      athlete_id: athleteId,
+      date,
+      event: event.trim(),
+      distance_km: distance / 1000,
+      time: timeSeconds,
+      notes: notes.trim() || null,
+    })
+    if (saveError) {
+      setError(saveError.message)
+      return
+    }
+    setEvent('')
+    setNotes('')
+    onSaved()
+  }
+
+  async function deleteResult(id: string) {
+    if (!supabase) return
+    const { error: deleteError } = await supabase.from('race_results').delete().eq('id', id)
+    if (deleteError) setError(deleteError.message)
+    else onSaved()
+  }
+
+  return (
+    <div className="race-manager">
+      <h3>Αγώνες & μελλοντικές συμμετοχές</h3>
+      <div className="form-row">
+        <label>Ημερομηνία<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+        <label>Αγώνισμα<input value={event} onChange={(e) => setEvent(e.target.value)} placeholder="5 km / Μαραθώνιος" /></label>
+        <label>Απόσταση (μ)<input type="number" min="100" value={distance} onChange={(e) => setDistance(Number(e.target.value))} /></label>
+      </div>
+      <div className="form-row">
+        <label>Χρόνος (δευτερόλεπτα)<input type="number" min="1" value={timeSeconds} onChange={(e) => setTimeSeconds(Number(e.target.value))} /></label>
+        <label>Σημειώσεις<input value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
+        <button className="primary" onClick={saveResult}>Αποθήκευση αγώνα</button>
+      </div>
+      {error && <p className="error modal-error" role="alert">{error}</p>}
+      <div className="race-list">
+        {results.length ? results.map((result) => (
+          <div key={result.id}>
+            <strong>{result.date}</strong>
+            <span>{result.event} · {(result.distance_km * 1000).toLocaleString('el-GR')} μ</span>
+            <span>{formatDuration(result.time)}</span>
+            <button className="outline" onClick={() => deleteResult(result.id)}>Διαγραφή</button>
+          </div>
+        )) : <p className="muted">Δεν υπάρχει ακόμη ιστορικό αγώνων.</p>}
+      </div>
+    </div>
+  )
+}
+
+function formatDuration(seconds: number) {
+  const h = Math.floor(seconds / 3600)
+  const m = Math.floor((seconds % 3600) / 60)
+  const s = seconds % 60
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`
+}
+
+function exportBackup(athlete: Athlete, plans: Plan[], raceResults: RaceResult[]) {
+  const blob = new Blob([JSON.stringify({ athlete, plans, raceResults, exportedAt: new Date().toISOString() }, null, 2)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `runatomy-${athlete.name.replace(/[^a-zA-Z0-9Α-Ωα-ω]/g, '-')}-backup.json`
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
 function AthleteView({ data, onPdf }: { data: any; onPdf: (title: string, lines: string[]) => void }) {
   return (
     <section className="athlete-view">
@@ -533,15 +756,50 @@ function AthleteView({ data, onPdf }: { data: any; onPdf: (title: string, lines:
   )
 }
 
-function RaceTactic({ selected, onPdf }: { selected: Athlete; onPdf: (lines: string[]) => void }) {
+function RaceTactic({
+  selected,
+  onSave,
+  onPdf,
+}: {
+  selected: Athlete
+  onSave: (tactic: { total_m: number; step_m: number; strategy: string; goal_time: string; target_time: string; vdot: number; splits: any[] }) => void
+  onPdf: (lines: string[]) => void
+}) {
   const [distance, setDistance] = useState(42195)
   const [goal, setGoal] = useState('3:30:00')
+  const [strategy, setStrategy] = useState('Σταθερός ρυθμός με σταθερή ενέργεια')
   const splits = useMemo(() => {
     const seconds = goal.split(':').reduce((sum, n) => sum * 60 + Number(n), 0)
     const pace = seconds / (distance / 1000)
     return Array.from({ length: Math.ceil(distance / 1000) }, (_, i) => ({ from: i * 1000, to: Math.min((i + 1) * 1000, distance), pace }))
   }, [distance, goal])
-  return <div><div className="form-row"><label>Απόσταση (μ)<input type="number" value={distance} onChange={(e) => setDistance(Number(e.target.value))} /></label><label>Στόχος (Ω:Λ:Δ)<input value={goal} onChange={(e) => setGoal(e.target.value)} /></label></div><div className="split-table"><div><strong>Χιλιόμετρο</strong><strong>Ρυθμός</strong></div>{splits.slice(0, 42).map((s, i) => <div key={i}><span>{i + 1} km</span><span>{formatRacePace(s.pace)}</span></div>)}</div><button className="outline" onClick={() => onPdf([`Αθλητής: ${selected.name}`, `Απόσταση: ${distance} m`, `Στόχος: ${goal}`, ...splits.map((s, i) => `${i + 1} km · ${formatRacePace(s.pace)} /km`)])}>Κατέβασμα PDF</button></div>
+  const formattedSplits = splits.map((s) => ({
+    from_m: s.from,
+    to_m: s.to,
+    pace_sec: Math.round(s.pace),
+  }))
+  return (
+    <div>
+      <div className="form-row">
+        <label>Απόσταση (μ)<input type="number" value={distance} onChange={(e) => setDistance(Number(e.target.value))} /></label>
+        <label>Στόχος (Ω:Λ:Δ)<input value={goal} onChange={(e) => setGoal(e.target.value)} /></label>
+      </div>
+      <label>Στρατηγική<textarea value={strategy} onChange={(e) => setStrategy(e.target.value)} /></label>
+      <div className="split-table"><div><strong>Χιλιόμετρο</strong><strong>Ρυθμός</strong></div>{splits.slice(0, 42).map((s, i) => <div key={i}><span>{i + 1} km</span><span>{formatRacePace(s.pace)}</span></div>)}</div>
+      <div className="button-row">
+        <button className="primary" onClick={() => onSave({
+          total_m: distance,
+          step_m: 1000,
+          strategy,
+          goal_time: goal,
+          target_time: goal,
+          vdot: 52,
+          splits: formattedSplits,
+        })}>Δημοσίευση τακτικής</button>
+        <button className="outline" onClick={() => onPdf([`Αθλητής: ${selected.name}`, `Απόσταση: ${distance} m`, `Στόχος: ${goal}`, `Στρατηγική: ${strategy}`, ...splits.map((s, i) => `${i + 1} km · ${formatRacePace(s.pace)} /km`)])}>Κατέβασμα PDF</button>
+      </div>
+    </div>
+  )
 }
 
 function formatRacePace(seconds: number) {

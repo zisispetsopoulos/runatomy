@@ -60,6 +60,15 @@ create table if not exists public.athlete_token_attempts (
   window_start timestamptz not null default now()
 );
 
+alter table public.athletes alter column coach_id set default auth.uid();
+
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table public.athletes to authenticated;
+grant select, insert, update, delete on table public.race_results to authenticated;
+grant select, insert, update, delete on table public.plans to authenticated;
+grant select, insert, update, delete on table public.race_tactics to authenticated;
+revoke all on table public.athlete_token_attempts from anon, authenticated;
+
 alter table public.athletes enable row level security;
 alter table public.race_results enable row level security;
 alter table public.plans enable row level security;
