@@ -64,24 +64,32 @@ alter table public.athletes enable row level security;
 alter table public.race_results enable row level security;
 alter table public.plans enable row level security;
 alter table public.race_tactics enable row level security;
+alter table public.athlete_token_attempts enable row level security;
 
+drop policy if exists "Coach reads own athletes" on public.athletes;
 create policy "Coach reads own athletes" on public.athletes for select using (coach_id = auth.uid());
+drop policy if exists "Coach inserts own athletes" on public.athletes;
 create policy "Coach inserts own athletes" on public.athletes for insert with check (coach_id = auth.uid());
+drop policy if exists "Coach updates own athletes" on public.athletes;
 create policy "Coach updates own athletes" on public.athletes for update using (coach_id = auth.uid());
+drop policy if exists "Coach deletes own athletes" on public.athletes;
 create policy "Coach deletes own athletes" on public.athletes for delete using (coach_id = auth.uid());
 
+drop policy if exists "Coach manages race results" on public.race_results;
 create policy "Coach manages race results" on public.race_results for all using (
   exists (select 1 from public.athletes a where a.id = athlete_id and a.coach_id = auth.uid())
 ) with check (
   exists (select 1 from public.athletes a where a.id = athlete_id and a.coach_id = auth.uid())
 );
 
+drop policy if exists "Coach manages plans" on public.plans;
 create policy "Coach manages plans" on public.plans for all using (
   exists (select 1 from public.athletes a where a.id = athlete_id and a.coach_id = auth.uid())
 ) with check (
   exists (select 1 from public.athletes a where a.id = athlete_id and a.coach_id = auth.uid())
 );
 
+drop policy if exists "Coach manages tactics" on public.race_tactics;
 create policy "Coach manages tactics" on public.race_tactics for all using (
   exists (select 1 from public.athletes a where a.id = athlete_id and a.coach_id = auth.uid())
 ) with check (
