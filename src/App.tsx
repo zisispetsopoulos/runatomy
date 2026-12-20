@@ -45,6 +45,8 @@ function App() {
   const [maaInput, setMaaInput] = useState('')
   const [notice, setNotice] = useState('')
   const [newAthleteOpen, setNewAthleteOpen] = useState(false)
+  const [athleteError, setAthleteError] = useState('')
+  const [savingAthlete, setSavingAthlete] = useState(false)
   const [intervalAdjust, setIntervalAdjust] = useState(0)
   const [editMaaOpen, setEditMaaOpen] = useState(false)
 
@@ -71,7 +73,11 @@ function App() {
   async function loadAthletes() {
     if (!supabase) return
     const { data, error } = await supabase.from('athletes').select('*').order('name')
-    if (!error) setAthletes(data || [])
+    if (error) {
+      setNotice(`Δεν φορτώθηκαν οι αθλητές: ${error.message}`)
+      return
+    }
+    setAthletes(data || [])
   }
 
   async function loadPlans(athleteId: string) {
@@ -81,7 +87,11 @@ function App() {
       .select('*')
       .eq('athlete_id', athleteId)
       .order('start_date', { ascending: false })
-    if (!error) setPlans(data || [])
+    if (error) {
+      setNotice(`Δεν φορτώθηκαν τα προγράμματα: ${error.message}`)
+      return
+    }
+    setPlans(data || [])
   }
 
   useEffect(() => {
@@ -116,30 +126,43 @@ function App() {
 
   async function createAthlete(form: FormData) {
     if (!supabase) return
-    const { data: auth } = await supabase.auth.getUser()
-    if (!auth.user) {
-      setNotice('Η συνεδρία προπονητή δεν είναι ενεργή.')
-      return
-    }
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-    let suffix = ''
-    for (let i = 0; i < 10; i++) suffix += chars[Math.floor(Math.random() * chars.length)]
-    const payload = {
-      coach_id: auth.user.id,
-      name: String(form.get('name')),
-      email: String(form.get('email') || '') || null,
-      age: Number(form.get('age')) || null,
-      height_cm: Number(form.get('height')) || null,
-      weight_kg: Number(form.get('weight')) || null,
-      goals: String(form.get('goals') || '') || null,
-      maa: `MAA-ZP-${suffix}`,
-    }
-    const { error } = await supabase.from('athletes').insert(payload).select().single()
-    if (error) setNotice(error.message)
-    else {
+    setAthleteError('')
+    setSavingAthlete(true)
+    try {
+      const { data: auth, error: authError } = await supabase.auth.getUser()
+      if (authError) throw authError
+      if (!auth.user) throw new Error('Η συνεδρία προπονητή δεν είναι ενεργή. Συνδέσου ξανά.')
+      const name = String(form.get('name') || '').trim()
+      if (!name) throw new Error('Συμπλήρωσε το ονοματεπώνυμο του αθλητή.')
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+      let suffix = ''
+      const randomBytes = crypto.getRandomValues(new Uint8Array(10))
+      for (const byte of randomBytes) suffix += chars[byte % chars.length]
+      const payload = {
+        coach_id: auth.user.id,
+        name,
+        email: String(form.get('email') || '').trim() || null,
+        age: Number(form.get('age')) || null,
+        height_cm: Number(form.get('height')) || null,
+        weight_kg: Number(form.get('weight')) || null,
+        goals: String(form.get('goals') || '').trim() || null,
+        maa: `MAA-ZP-${suffix}`,
+      }
+      const { data: created, error } = await supabase
+        .from('athletes')
+        .insert(payload)
+        .select('id')
+        .single()
+      if (error) throw error
+      if (!created) throw new Error('Ο αθλητής δεν αποθηκεύτηκε. Δοκίμασε ξανά.')
       setNotice('Ο αθλητής δημιουργήθηκε.')
       setNewAthleteOpen(false)
+      setSelectedId(created.id)
       await loadAthletes()
+    } catch (error) {
+      setAthleteError(error instanceof Error ? error.message : 'Παρουσιάστηκε σφάλμα κατά την αποθήκευση.')
+    } finally {
+      setSavingAthlete(false)
     }
   }
 
@@ -276,7 +299,7 @@ function App() {
             <option key={a.id} value={a.id}>{a.name} [{a.maa}] · Πλάνο {plans.length ? '✓' : '!'}</option>
           ))}
         </select>
-        <button className="outline" onClick={() => setNewAthleteOpen(true)}>+ Νέος Αθλητής</button>
+        <button className="outline" onClick={() => { setAthleteError(''); setNewAthleteOpen(true) }}>+ Νέος Αθλητής</button>
         {currentPlan && (
           <button className={`paid-pill ${currentPlan.paid ? 'paid' : 'due'}`} onClick={togglePaid}>
             {currentPlan.paid ? '✓ Πληρωμένο' : '! Εκκρεμεί'}
@@ -422,7 +445,10 @@ function App() {
               <label>Βάρος (kg)<input name="weight" type="number" /></label>
             </div>
             <label>Στόχοι<textarea name="goals" /></label>
-            <button className="primary" type="submit">Δημιουργία & προσωπικός ΜΑΑ</button>
+            {athleteError && <p className="error modal-error" role="alert">{athleteError}</p>}
+            <button className="primary" type="submit" disabled={savingAthlete}>
+              {savingAthlete ? 'Αποθήκευση…' : 'Δημιουργία & προσωπικός ΜΑΑ'}
+            </button>
           </form>
         </Modal>
       )}

@@ -67,6 +67,8 @@ button { cursor: pointer; }
 .outline { border: 1px solid var(--line); background: transparent; color: var(--text); }
 .error { grid-column: 1/-1; color: #ffc1b4; margin: 0; }
 .athlete-card .error { color: var(--danger); }
+.modal-error { padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--danger) 10%, transparent); }
+button:disabled { cursor: wait; opacity: .7; }
 
 .setup-page { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 25px; padding: 24px; }
 .setup-card { max-width: 620px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 32px; }
